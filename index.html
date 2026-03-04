@@ -1,0 +1,923 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Neon Match — Match-3</title>
+  <style>
+    :root{
+      --bg0:#070A12;
+      --bg1:#0B0F1F;
+      --card:rgba(255,255,255,.06);
+      --card2:rgba(255,255,255,.09);
+      --stroke:rgba(255,255,255,.10);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.65);
+      --good:#7CFF6B;
+      --bad:#FF5E7A;
+      --a:#8A5CFF;
+      --b:#00D4FF;
+      --c:#FF3DCE;
+      --d:#FFD66B;
+      --e:#4DFFB5;
+      --shadow: 0 18px 60px rgba(0,0,0,.55);
+      --radius:18px;
+      --tile:54px;
+      --gap:10px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 900px at 20% 10%, rgba(138,92,255,.22), transparent 55%),
+        radial-gradient(900px 700px at 80% 35%, rgba(0,212,255,.16), transparent 55%),
+        radial-gradient(800px 600px at 50% 85%, rgba(255,61,206,.10), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+
+    .wrap{
+      width:min(1040px, calc(100vw - 32px));
+      margin:28px auto 44px;
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:18px;
+      align-items:start;
+    }
+
+    @media (max-width: 980px){
+      .wrap{grid-template-columns:1fr; gap:14px;}
+    }
+
+    .panel{
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .left{
+      padding:16px;
+      position:sticky;
+      top:18px;
+    }
+    @media (max-width: 980px){
+      .left{position:relative; top:auto;}
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:8px 10px 10px;
+      border-radius:14px;
+      background: rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .logo{
+      display:flex; gap:10px; align-items:center;
+    }
+    .mark{
+      width:34px; height:34px; border-radius:12px;
+      background:
+        radial-gradient(18px 18px at 30% 35%, rgba(255,255,255,.50), transparent 60%),
+        conic-gradient(from 210deg, var(--a), var(--b), var(--c), var(--a));
+      box-shadow: 0 8px 28px rgba(138,92,255,.28);
+      border:1px solid rgba(255,255,255,.12);
+    }
+    h1{
+      margin:0;
+      font-size:16px;
+      letter-spacing:.5px;
+    }
+    .tag{
+      margin:0;
+      font-size:12px;
+      color:var(--muted);
+      letter-spacing:.2px;
+    }
+
+    .stats{
+      margin-top:12px;
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .stat{
+      padding:12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.04);
+    }
+    .k{
+      font-size:11px;
+      color:var(--muted);
+      letter-spacing:.25px;
+      text-transform:uppercase;
+    }
+    .v{
+      margin-top:6px;
+      font-size:20px;
+      font-weight:700;
+      letter-spacing:.4px;
+    }
+
+    .controls{
+      margin-top:12px;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    button{
+      appearance:none;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.06);
+      color:var(--text);
+      padding:12px 12px;
+      border-radius:14px;
+      cursor:pointer;
+      font-weight:650;
+      letter-spacing:.2px;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease;
+      user-select:none;
+    }
+    button:hover{ background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.16); }
+    button:active{ transform: translateY(1px) scale(.99); }
+    button.primary{
+      background: linear-gradient(135deg, rgba(138,92,255,.35), rgba(0,212,255,.22));
+      border-color: rgba(138,92,255,.28);
+      box-shadow: 0 16px 40px rgba(0,0,0,.25);
+    }
+    button.danger{
+      background: linear-gradient(135deg, rgba(255,94,122,.20), rgba(255,61,206,.10));
+      border-color: rgba(255,94,122,.26);
+    }
+
+    .hint{
+      margin-top:12px;
+      padding:12px;
+      border-radius:14px;
+      border:1px dashed rgba(255,255,255,.16);
+      background: rgba(255,255,255,.03);
+      color:var(--muted);
+      font-size:12.5px;
+      line-height:1.35;
+    }
+
+    .right{ padding:16px; }
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+      margin-bottom:14px;
+    }
+    .msg{ font-size:13px; color:var(--muted); }
+    .pill{
+      font-size:12px;
+      color:rgba(255,255,255,.80);
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      display:flex; gap:8px; align-items:center;
+    }
+    .dot{
+      width:8px; height:8px; border-radius:99px;
+      background: var(--good);
+      box-shadow: 0 0 0 6px rgba(124,255,107,.10);
+    }
+
+    .boardWrap{
+      position:relative;
+      display:flex;
+      justify-content:center;
+      padding:14px 10px 16px;
+      border-radius: var(--radius);
+      border:1px solid rgba(255,255,255,.10);
+      background:
+        radial-gradient(800px 500px at 50% 10%, rgba(255,255,255,.06), transparent 60%),
+        rgba(0,0,0,.10);
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(8, var(--tile));
+      grid-template-rows: repeat(8, var(--tile));
+      gap: var(--gap);
+      padding:10px;
+      border-radius: 22px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.35);
+      touch-action: manipulation;
+    }
+
+    .tile{
+      width: var(--tile);
+      height: var(--tile);
+      border-radius: 18px;
+      position:relative;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.02);
+      box-shadow: 0 10px 25px rgba(0,0,0,.25);
+      cursor:pointer;
+      transition: transform .12s ease, filter .12s ease, opacity .12s ease;
+      overflow:hidden;
+    }
+    .tile::before{
+      content:"";
+      position:absolute; inset:-1px;
+      background:
+        radial-gradient(18px 18px at 30% 25%, rgba(255,255,255,.55), transparent 60%),
+        radial-gradient(22px 22px at 60% 70%, rgba(255,255,255,.12), transparent 70%);
+      pointer-events:none;
+      mix-blend-mode: screen;
+      opacity:.75;
+    }
+    .tile::after{
+      content:"";
+      position:absolute; inset:0;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), transparent 55%, rgba(0,0,0,.10));
+      opacity:.7;
+      pointer-events:none;
+    }
+
+    .t0{ background: radial-gradient(55px 55px at 20% 20%, rgba(255,255,255,.55), transparent 55%), linear-gradient(135deg, rgba(138,92,255,.85), rgba(255,61,206,.55)); }
+    .t1{ background: radial-gradient(55px 55px at 20% 20%, rgba(255,255,255,.55), transparent 55%), linear-gradient(135deg, rgba(0,212,255,.85), rgba(77,255,181,.55)); }
+    .t2{ background: radial-gradient(55px 55px at 20% 20%, rgba(255,255,255,.55), transparent 55%), linear-gradient(135deg, rgba(255,61,206,.85), rgba(255,214,107,.55)); }
+    .t3{ background: radial-gradient(55px 55px at 20% 20%, rgba(255,255,255,.55), transparent 55%), linear-gradient(135deg, rgba(255,214,107,.85), rgba(0,212,255,.50)); }
+    .t4{ background: radial-gradient(55px 55px at 20% 20%, rgba(255,255,255,.55), transparent 55%), linear-gradient(135deg, rgba(77,255,181,.85), rgba(138,92,255,.55)); }
+    .t5{ background: radial-gradient(55px 55px at 20% 20%, rgba(255,255,255,.55), transparent 55%), linear-gradient(135deg, rgba(255,94,122,.85), rgba(138,92,255,.50)); }
+
+    .selected{
+      outline: 2px solid rgba(255,255,255,.55);
+      transform: translateY(-2px) scale(1.03);
+      filter: brightness(1.12);
+    }
+
+    .shake{
+      animation: shake .18s ease-in-out 0s 2;
+    }
+    @keyframes shake{
+      0%{transform: translateX(0)}
+      25%{transform: translateX(-2px)}
+      50%{transform: translateX(2px)}
+      75%{transform: translateX(-1px)}
+      100%{transform: translateX(0)}
+    }
+
+    .fade{
+      opacity:0;
+      transform: scale(.88);
+    }
+
+    .burst{
+      position:absolute;
+      inset:0;
+      border-radius:18px;
+      pointer-events:none;
+      background: radial-gradient(45px 45px at 50% 50%, rgba(255,255,255,.55), transparent 60%);
+      opacity:0;
+      animation: pop .22s ease-out;
+    }
+    @keyframes pop{
+      0%{opacity:0; transform: scale(.80)}
+      40%{opacity:.95; transform: scale(1.08)}
+      100%{opacity:0; transform: scale(1.35)}
+    }
+
+    .reelOverlay{
+      position:absolute; inset:0;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:none;
+      opacity:0;
+      transition: opacity .18s ease;
+    }
+    .reelOverlay.on{ opacity:1; }
+    .reel{
+      width:min(520px, 92%);
+      border-radius: 22px;
+      border:1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.45);
+      box-shadow: 0 30px 90px rgba(0,0,0,.60);
+      backdrop-filter: blur(10px);
+      padding:18px;
+    }
+    .reelTitle{
+      display:flex; justify-content:space-between; align-items:center;
+      color:rgba(255,255,255,.85);
+      font-weight:750;
+      letter-spacing:.3px;
+      margin-bottom:10px;
+    }
+    .slots{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:12px;
+      margin-top:10px;
+    }
+    .slot{
+      height:84px;
+      border-radius:18px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      position:relative;
+      overflow:hidden;
+    }
+    .slot .strip{
+      position:absolute;
+      top:-260px;
+      left:0; right:0;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      padding:10px;
+      animation: spin 1.0s cubic-bezier(.2,.8,.1,1) forwards;
+    }
+    @keyframes spin{
+      0%{ transform: translateY(0); filter: blur(.3px); }
+      70%{ filter: blur(1.6px); }
+      100%{ transform: translateY(250px); filter: blur(0); }
+    }
+    .mini{
+      height:58px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+    }
+    .mini.t0{ }
+    .mini.t1{ }
+    .mini.t2{ }
+    .mini.t3{ }
+    .mini.t4{ }
+    .mini.t5{ }
+
+    .footerNote{
+      margin-top:10px;
+      font-size:12px;
+      color: rgba(255,255,255,.62);
+      line-height:1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel left">
+      <div class="brand">
+        <div class="logo">
+          <div class="mark"></div>
+          <div>
+            <h1>Neon Match</h1>
+            <p class="tag">Match-3 cascade puzzle • single-file build</p>
+          </div>
+        </div>
+        <div class="pill"><span class="dot"></span><span id="stateTxt">Ready</span></div>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="k">Score</div>
+          <div class="v" id="score">0</div>
+        </div>
+        <div class="stat">
+          <div class="k">Moves</div>
+          <div class="v" id="moves">30</div>
+        </div>
+        <div class="stat">
+          <div class="k">Combo</div>
+          <div class="v" id="combo">x1</div>
+        </div>
+        <div class="stat">
+          <div class="k">Coins</div>
+          <div class="v" id="coins">50</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="primary" id="newBtn">New Game</button>
+        <button id="hintBtn">Hint</button>
+        <button id="spinBtn">Spin (Shuffle)</button>
+        <button class="danger" id="resetBtn">Reset</button>
+      </div>
+
+      <div class="hint" id="help">
+        Swap adjacent tiles to make 3+ in a row. Cascades add combo multipliers.
+        “Spin” just shuffles the board using in-game coins (no money, no odds, no cash-out).
+      </div>
+    </div>
+
+    <div class="panel right">
+      <div class="topbar">
+        <div class="msg" id="msg">Make a swap to start a chain.</div>
+        <div class="pill">Goal: <b style="margin-left:6px">Max score</b></div>
+      </div>
+
+      <div class="boardWrap">
+        <div class="grid" id="grid" aria-label="Match-3 board"></div>
+
+        <div class="reelOverlay" id="reelOverlay" aria-hidden="true">
+          <div class="reel">
+            <div class="reelTitle">
+              <span>Shuffle Spin</span>
+              <span style="color:rgba(255,255,255,.65); font-weight:650" id="spinCostTxt">-10 coins</span>
+            </div>
+            <div class="slots">
+              <div class="slot"><div class="strip" id="stripA"></div></div>
+              <div class="slot"><div class="strip" id="stripB"></div></div>
+              <div class="slot"><div class="strip" id="stripC"></div></div>
+            </div>
+            <div class="footerNote">
+              Cosmetic animation only. The actual effect is simply shuffling the match-3 board.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const N = 8;
+  const TYPES = 6;
+  const START_MOVES = 30;
+  const SPIN_COST = 10;
+
+  const gridEl = document.getElementById('grid');
+  const scoreEl = document.getElementById('score');
+  const movesEl = document.getElementById('moves');
+  const comboEl = document.getElementById('combo');
+  const coinsEl = document.getElementById('coins');
+  const msgEl = document.getElementById('msg');
+  const stateTxt = document.getElementById('stateTxt');
+
+  const newBtn = document.getElementById('newBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const hintBtn = document.getElementById('hintBtn');
+  const spinBtn = document.getElementById('spinBtn');
+
+  const reelOverlay = document.getElementById('reelOverlay');
+  const stripA = document.getElementById('stripA');
+  const stripB = document.getElementById('stripB');
+  const stripC = document.getElementById('stripC');
+
+  let board = [];
+  let tiles = [];
+  let selected = null;
+  let busy = false;
+
+  let score = 0;
+  let moves = START_MOVES;
+  let combo = 1;
+  let coins = 50;
+
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const idx = (r,c) => r*N + c;
+  const inBounds = (r,c) => r>=0 && r<N && c>=0 && c<N;
+
+  function randType(){
+    return Math.floor(Math.random() * TYPES);
+  }
+
+  function setState(text){
+    stateTxt.textContent = text;
+  }
+
+  function setMsg(text){
+    msgEl.textContent = text;
+  }
+
+  function renderHUD(){
+    scoreEl.textContent = score.toLocaleString();
+    movesEl.textContent = moves;
+    comboEl.textContent = `x${combo}`;
+    coinsEl.textContent = coins;
+  }
+
+  function tileClass(t){ return `tile t${t}`; }
+
+  function buildGrid(){
+    gridEl.innerHTML = '';
+    tiles = [];
+    for(let r=0;r<N;r++){
+      for(let c=0;c<N;c++){
+        const div = document.createElement('div');
+        div.className = 'tile';
+        div.dataset.r = r;
+        div.dataset.c = c;
+        div.addEventListener('click', onTileClick);
+        gridEl.appendChild(div);
+        tiles.push(div);
+      }
+    }
+  }
+
+  function ensureNoInitialMatches(){
+    // Fill board while preventing immediate 3-in-a-row.
+    board = Array.from({length:N}, () => Array(N).fill(0));
+    for(let r=0;r<N;r++){
+      for(let c=0;c<N;c++){
+        let t;
+        do{
+          t = randType();
+        }while(
+          (c>=2 && board[r][c-1]===t && board[r][c-2]===t) ||
+          (r>=2 && board[r-1][c]===t && board[r-2][c]===t)
+        );
+        board[r][c] = t;
+      }
+    }
+  }
+
+  function paint(){
+    for(let r=0;r<N;r++){
+      for(let c=0;c<N;c++){
+        const el = tiles[idx(r,c)];
+        el.className = tileClass(board[r][c]);
+      }
+    }
+  }
+
+  function clearSelection(){
+    if(selected){
+      tiles[idx(selected.r, selected.c)].classList.remove('selected');
+      selected = null;
+    }
+  }
+
+  function areAdjacent(a,b){
+    const dr = Math.abs(a.r - b.r);
+    const dc = Math.abs(a.c - b.c);
+    return (dr+dc)===1;
+  }
+
+  function swap(a,b){
+    const t = board[a.r][a.c];
+    board[a.r][a.c] = board[b.r][b.c];
+    board[b.r][b.c] = t;
+  }
+
+  function findMatches(){
+    const matched = new Set();
+
+    // Rows
+    for(let r=0;r<N;r++){
+      let runStart = 0;
+      for(let c=1;c<=N;c++){
+        const prev = board[r][c-1];
+        const cur = (c<N) ? board[r][c] : null;
+        if(c<N && cur===prev){
+          continue;
+        }else{
+          const runLen = c - runStart;
+          if(runLen>=3){
+            for(let k=runStart;k<c;k++){
+              matched.add(`${r},${k}`);
+            }
+          }
+          runStart = c;
+        }
+      }
+    }
+
+    // Cols
+    for(let c=0;c<N;c++){
+      let runStart = 0;
+      for(let r=1;r<=N;r++){
+        const prev = board[r-1][c];
+        const cur = (r<N) ? board[r][c] : null;
+        if(r<N && cur===prev){
+          continue;
+        }else{
+          const runLen = r - runStart;
+          if(runLen>=3){
+            for(let k=runStart;k<r;k++){
+              matched.add(`${k},${c}`);
+            }
+          }
+          runStart = r;
+        }
+      }
+    }
+
+    return matched;
+  }
+
+  async function popMatched(matched){
+    if(matched.size===0) return 0;
+
+    // Score scales with combo + match count
+    const count = matched.size;
+    score += Math.floor(count * 50 * combo);
+    coins += Math.min(6, Math.floor(count/4)); // small reward
+    renderHUD();
+
+    // Animate removal
+    matched.forEach(key=>{
+      const [r,c] = key.split(',').map(Number);
+      const el = tiles[idx(r,c)];
+      el.classList.add('fade');
+      const b = document.createElement('div');
+      b.className = 'burst';
+      el.appendChild(b);
+      setTimeout(() => b.remove(), 240);
+    });
+
+    await sleep(140);
+
+    // Mark as empty with -1
+    matched.forEach(key=>{
+      const [r,c] = key.split(',').map(Number);
+      board[r][c] = -1;
+    });
+
+    return count;
+  }
+
+  async function dropAndRefill(){
+    // Drop each column
+    for(let c=0;c<N;c++){
+      let writeRow = N-1;
+      for(let r=N-1;r>=0;r--){
+        if(board[r][c] !== -1){
+          board[writeRow][c] = board[r][c];
+          writeRow--;
+        }
+      }
+      for(let r=writeRow;r>=0;r--){
+        board[r][c] = randType();
+      }
+    }
+    paint();
+    // remove fade classes
+    tiles.forEach(t => t.classList.remove('fade'));
+    await sleep(90);
+  }
+
+  async function resolveBoard(){
+    combo = 1;
+    renderHUD();
+    let totalPopped = 0;
+
+    while(true){
+      const matched = findMatches();
+      if(matched.size===0) break;
+      setState(`Combo x${combo}`);
+      const popped = await popMatched(matched);
+      totalPopped += popped;
+      await dropAndRefill();
+      combo++;
+      renderHUD();
+      await sleep(60);
+    }
+
+    combo = 1;
+    renderHUD();
+    setState('Ready');
+    return totalPopped;
+  }
+
+  function anyValidMove(){
+    // brute check: try swapping each tile right/down, see if match forms
+    for(let r=0;r<N;r++){
+      for(let c=0;c<N;c++){
+        const here = {r,c};
+        const dirs = [{r:r,c:c+1},{r:r+1,c:c}];
+        for(const d of dirs){
+          if(!inBounds(d.r,d.c)) continue;
+          swap(here,d);
+          const m = findMatches();
+          swap(here,d);
+          if(m.size>0) return {a:here,b:d};
+        }
+      }
+    }
+    return null;
+  }
+
+  async function onTileClick(e){
+    if(busy) return;
+    if(moves<=0){
+      setMsg('No moves left. Start a new game.');
+      return;
+    }
+
+    const r = Number(e.currentTarget.dataset.r);
+    const c = Number(e.currentTarget.dataset.c);
+    const cur = {r,c};
+
+    if(!selected){
+      selected = cur;
+      tiles[idx(r,c)].classList.add('selected');
+      return;
+    }
+
+    if(selected.r===cur.r && selected.c===cur.c){
+      clearSelection();
+      return;
+    }
+
+    if(!areAdjacent(selected, cur)){
+      // switch selection
+      tiles[idx(selected.r, selected.c)].classList.remove('selected');
+      selected = cur;
+      tiles[idx(r,c)].classList.add('selected');
+      return;
+    }
+
+    busy = true;
+    setState('Swapping');
+    // attempt swap
+    swap(selected, cur);
+    paint();
+
+    // check match
+    const matched = findMatches();
+    if(matched.size===0){
+      // revert
+      tiles[idx(selected.r, selected.c)].classList.add('shake');
+      tiles[idx(cur.r, cur.c)].classList.add('shake');
+      await sleep(140);
+      swap(selected, cur);
+      paint();
+      setMsg('No match — try a different swap.');
+    }else{
+      moves--;
+      renderHUD();
+      clearSelection();
+      setMsg('Nice. Keep the chain going.');
+      await resolveBoard();
+      const mv = anyValidMove();
+      if(!mv){
+        setMsg('No moves on board — auto shuffling.');
+        await shuffleBoard(true);
+      }
+      if(moves<=0){
+        setMsg(`Game over. Final score: ${score.toLocaleString()}`);
+      }
+    }
+
+    // cleanup
+    tiles.forEach(t => t.classList.remove('shake'));
+    clearSelection();
+    setState('Ready');
+    busy = false;
+  }
+
+  function makeMini(type){
+    const d = document.createElement('div');
+    d.className = `mini t${type}`;
+    return d;
+  }
+
+  function buildStrip(strip){
+    strip.innerHTML = '';
+    // stack a few minis
+    for(let i=0;i<7;i++){
+      strip.appendChild(makeMini(randType()));
+    }
+  }
+
+  async function showSpinOverlay(){
+    reelOverlay.classList.add('on');
+    buildStrip(stripA); buildStrip(stripB); buildStrip(stripC);
+    // restart animations by cloning
+    [stripA,stripB,stripC].forEach((s)=>{
+      const p = s.parentElement;
+      const clone = s.cloneNode(true);
+      p.replaceChild(clone, s);
+    });
+    // re-bind refs
+    const a = document.getElementById('stripA');
+    const b = document.getElementById('stripB');
+    const c = document.getElementById('stripC');
+    // ensure their strips have content
+    [a,b,c].forEach(buildStrip);
+
+    await sleep(1050);
+    reelOverlay.classList.remove('on');
+  }
+
+  async function shuffleBoard(silent=false){
+    busy = true;
+    setState('Shuffling');
+    if(!silent){
+      if(coins < SPIN_COST){
+        setMsg(`Not enough coins to Spin. Need ${SPIN_COST}.`);
+        busy = false;
+        setState('Ready');
+        return;
+      }
+      coins -= SPIN_COST;
+      renderHUD();
+      setMsg('Spin: board shuffled.');
+      await showSpinOverlay();
+    }
+
+    // Fisher-Yates shuffle on flattened board
+    const flat = [];
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) flat.push(board[r][c]);
+    for(let i=flat.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [flat[i],flat[j]] = [flat[j],flat[i]];
+    }
+    for(let r=0;r<N;r++) for(let c=0;c<N;c++) board[r][c] = flat[idx(r,c)];
+
+    paint();
+    // Ensure there is at least one valid move and no forced matches at rest
+    await resolveBoard();
+    let mv = anyValidMove();
+    let safety = 0;
+    while(!mv && safety<8){
+      // reshuffle a bit if stuck
+      safety++;
+      for(let i=0;i<12;i++){
+        const a = Math.floor(Math.random()*flat.length);
+        const b = Math.floor(Math.random()*flat.length);
+        [flat[a],flat[b]] = [flat[b],flat[a]];
+      }
+      for(let r=0;r<N;r++) for(let c=0;c<N;c++) board[r][c] = flat[idx(r,c)];
+      paint();
+      await resolveBoard();
+      mv = anyValidMove();
+    }
+
+    busy = false;
+    setState('Ready');
+  }
+
+  function hint(){
+    if(busy) return;
+    const mv = anyValidMove();
+    if(!mv){
+      setMsg('No moves found. Try Spin.');
+      return;
+    }
+    const aEl = tiles[idx(mv.a.r, mv.a.c)];
+    const bEl = tiles[idx(mv.b.r, mv.b.c)];
+    aEl.classList.add('selected');
+    bEl.classList.add('selected');
+    setMsg('Hint: swap the highlighted tiles.');
+    setTimeout(() => {
+      aEl.classList.remove('selected');
+      bEl.classList.remove('selected');
+    }, 650);
+  }
+
+  async function newGame(){
+    busy = true;
+    score = 0;
+    moves = START_MOVES;
+    combo = 1;
+    coins = 50;
+    renderHUD();
+    clearSelection();
+    ensureNoInitialMatches();
+    paint();
+    await resolveBoard();
+
+    // guarantee a move
+    let mv = anyValidMove();
+    if(!mv) await shuffleBoard(true);
+
+    setMsg('New game. Make a swap.');
+    setState('Ready');
+    busy = false;
+  }
+
+  function resetAll(){
+    score = 0; moves = START_MOVES; combo = 1; coins = 50;
+    renderHUD();
+    setMsg('Reset. Start a new game.');
+    setState('Ready');
+    clearSelection();
+    ensureNoInitialMatches();
+    paint();
+  }
+
+  // events
+  newBtn.addEventListener('click', () => newGame());
+  resetBtn.addEventListener('click', () => resetAll());
+  hintBtn.addEventListener('click', () => hint());
+  spinBtn.addEventListener('click', () => shuffleBoard(false));
+
+  // init
+  buildGrid();
+  resetAll();
+  newGame();
+})();
+</script>
+</body>
+</html>
